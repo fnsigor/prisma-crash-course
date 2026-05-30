@@ -1,0 +1,74 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// relaçao entre User e Post 1:n
+// um user pode ter varios posts
+// um post pode ter varios users
+
+model User {
+  id            String  @id @default(uuid())
+  name          String
+  email         String? @unique
+  isAdmin       Boolean @default(false)
+  writtenPosts  Post[]  @relation("WrittenPosts")
+  favoritePosts Post[]  @relation("FavoritedPosts")
+
+  userPreferences   UserPreferences? @relation(fields: [userPreferencesId], references: [id])
+  userPreferencesId String?          @unique
+
+  age  Int  @default(1)
+  role Role @default(BASIC) //usando enum
+
+  //block level attributes
+  @@unique([age, name]) //nao podem ter pessoas com o mesmo nome e idade
+  @@index([email]) //indexa o email
+}
+
+// relação 1:1 entre User e UserPreferences
+// a FK pode ser em qualquer uma das tabelas
+// FK deve ser marcada como unique
+
+model UserPreferences {
+  id           String  @id @default(uuid())
+  emailUpdates Boolean
+
+  user User?
+}
+
+model Post {
+  id            Int      @id @default(autoincrement())
+  title         String
+  averageRating Float
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt //valor setado automaticamente ao atualizar o registro
+  author        User     @relation("WrittenPosts", fields: [authorId], references: [id])
+  authorId      String
+  favoritedBy   User?    @relation("FavoritedPosts", fields: [favoritedById], references: [id]) //se tiver 2 relacionamentos diferentes com a mesma entidade, tem que dar nome pra relation
+
+  favoritedById String?
+  categories    Category[]
+
+  //@@id([title, authorId]) //id composto
+}
+
+// relaçao entre Category e Post n:n
+// um post pode ter varias categorias
+// uma catgeoria pode ser vinculada a varios posts
+// o prisma cria uma tabela intermediaria entre os 2 automaticamente, sem necessidade de criar uma tabela na mao
+
+model Category {
+  id    String @id @default(uuid())
+  name  String @unique
+  posts Post[]
+}
+
+enum Role {
+  BASIC
+  ADMIN
+}
